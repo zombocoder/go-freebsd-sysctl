@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Report a security vulnerability
+    url: https://github.com/zombocoder/go-freebsd-sysctl/security/advisories/new
+    about: Please report security problems privately, not as a public issue.
+  - name: FreeBSD kernel or sysctl(8) bugs
+    url: https://bugs.freebsd.org/
+    about: Bugs in the kernel's sysctl handlers or in sysctl(8) belong to FreeBSD.

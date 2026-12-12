@@ -1,0 +1,57 @@
+{
+  "library": "github.com/zombocoder/go-freebsd-sysctl",
+  "library_version": "v0.1.0",
+  "date": "2026-12-12",
+  "freebsd": {
+    "kernel": "15.1-RELEASE-p8",
+    "userland": "15.1-RELEASE-p8",
+    "arch": "amd64",
+    "kernel_config": "custom, derived from GENERIC (VNET, PF)"
+  },
+  "toolchain": {
+    "go": "go1.26.11 freebsd/amd64",
+    "cc": "FreeBSD clang version 19.1.7",
+    "cgo": false
+  },
+  "headers": {
+    "sys/sysctl.h": {
+      "sha256": "d8e174eb0465553611df915ab557df382d267ab0e6e4a293573ae17da68f1054"
+    }
+  },
+  "abi_gate": {
+    "test": "internal/abi TestHeaderConstants",
+    "result": "pass",
+    "checked": "CTL_MAXNAME, CTL_SYSCTL_* (8), CTLTYPE_* (16), CTLFLAG_* and masks (19), SYS___sysctl, sizeof(int), sizeof(u_int)"
+  },
+  "native_read_only": {
+    "result": "pass",
+    "tests": [
+      "TestNativeMatchesOracle: 10 scalar nodes equal sysctl -n",
+      "TestNativeArray: kern.cp_time is long[5]",
+      "TestNativeDescribe: kind, flags, description equal sysctl -d; kern.ostype MIB 1.1",
+      "TestNativeListMatchesOracle: ListWith(IncludeSkipped, IncludeNodes) equals sysctl -N kern.ipc node for node; List omits only interior and CTLFLAG_SKIP nodes",
+      "TestNativeWholeTreeTerminates",
+      "TestNativeRawMIBWithArguments: kern.proc.pid.<pid>",
+      "TestNativeErrors: ENOENT, read-only, EPERM as non-root"
+    ]
+  },
+  "integration_root": {
+    "result": "pass",
+    "nodes_written": ["kern.logsigexit", "kern.corefile", "net.inet.tcp.cc.algorithm (rejected by kernel, as intended)"],
+    "restored": true,
+    "tests": [
+      "TestSetGetRoundTrip",
+      "TestApplyVerified",
+      "TestApplyRollsBackOnKernelRejection",
+      "TestApplyExpectedConflict",
+      "TestExportConf"
+    ]
+  },
+  "benchmark": {
+    "BenchmarkNativeGetInt": "2.6 us/op (resolve + oidfmt + size + read)"
+  },
+  "findings": [
+    "OID_AUTO numbers are allocated downward from near INT_MAX on 15.1, so automatic OIDs sort after static ones; the kernel walk is still increasing per level, which the non-progress check relies on.",
+    "sysctl(8) uses CTL_SYSCTL_NEXTNOSKIP whenever a name or -N/-d/-t is given, so it prints interior and CTLFLAG_SKIP nodes (e.g. kern.ipc.somaxconn); List mirrors sysctl -a instead and ListWith offers the other walk."
+  ]
+}
